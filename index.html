@@ -69,7 +69,15 @@ button:hover{transform:translateY(-1px);box-shadow:0 3px 8px #0003}
  <div class="row" style="margin-top:8px"><input id="code" placeholder="예: room1" style="flex:1"><button id="go">입장</button></div>
  <button id="loc" style="margin-top:8px">한 화면에서 둘이 하기</button>
  <div id="lm" style="margin-top:6px"><small></small></div>
- <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">점수 계산기 · 규칙</summary><div id="scb" style="margin-top:6px"></div></details>
+ <div id="scb" style="margin-top:12px;font-size:13px;line-height:1.65"><b>규칙</b>
+  <ul style="margin:4px 0 0;padding-left:18px">
+   <li>체크메이트 없이 상대 왕을 직접 잡으면 즉시 승리해요.</li>
+   <li>제한 시간은 각자 3분이고, 증강은 시작할 때와 각자 7수를 둔 뒤에 3개 중 하나를 골라요.</li>
+   <li>시간이 다 되면 <b>기물 점수 + 시간 점수</b>를 비교하고, 동점이면 무승부예요.</li>
+   <li>기물 점수: 잡은 상대 기물의 점수를 더해요 (폰 1 · 나이트 3 · 비숍 3 · 룩 5 · 퀸 9). 증강으로 바뀐 기물은 증강 카드에 적힌 점수예요.</li>
+   <li>시간 점수: 남은 시간 30초당 2점 (나머지는 버려요).</li>
+   <li>희생하거나 삭제된 기물은 상대 점수에 들어가지 않아요.</li>
+  </ul></div>
 </div>
 <div id="game" hidden>
  <div class="card row"><div>상대 <div class="clk" id="c1"></div><small id="s1"></small></div><div style="text-align:right">나 <div class="clk" id="c0"></div><small id="s0"></small></div></div>
@@ -154,7 +162,7 @@ Object.assign(AUG,{
  sb:{n:'샌드백',d:'폰 1개가 절대 죽지 않는 샌드백으로 (2칸 이내 이동만 가능, 잡기·프로모션 불가)',b:1},
  sg:{n:'저격수',d:'비숍이 공격할 때 모든 기물을 뛰어넘음',b:1},
  si:{n:'삼일천하',d:'3턴 동안 상대 무작위 폰이 목표. 왕 대신 그 폰을 잡으면 승리',b:1},
- ad:{n:'에이든',d:'내 기물 1개를 지정해 에이든으로 만듦. 원래 행마는 그대로, 반경 1칸(3×3) 안의 상대 기물을 누르면 그 기물의 바로 뒤 칸(상대 진영 쪽)으로 순간이동하며 잡음. 뒤 칸이 막혀 있으면 불가',b:1},
+ ad:{n:'에이든',d:'내 기물 1개를 지정해 에이든으로 만듦. 행마법은 퀸과 같고, 반경 1칸(3×3) 안의 상대 기물을 누르면 그 기물의 바로 뒤 칸(상대 진영 쪽)으로 순간이동하며 잡음. 뒤 칸이 막혀 있으면 불가',b:1},
  jm:{n:'정지 명령',d:'한 턴 상대를 쉬게 함 (쿨타임 7턴, 원할 때 언제든 사용)',b:1},
  mt:{n:'박격포',d:'비숍 1개 지정: 이동 불가, 반경 2~3칸 상대 기물 파괴',b:1},
  hp:{n:'작살잡이',d:'폰 1개가 작살잡이로: 4칸 이내 적을 앞으로 끌어옴 (우클릭 또는 그랩 버튼)',b:1},
@@ -198,7 +206,7 @@ function canCap(p,q){if(peace||q.c==p.c||q.x=='sb'||q.x=='as')return 0;if(p.x=='
  if(duel){const pi=duel.a==p.i||duel.b==p.i,qi=duel.a==q.i||duel.b==q.i;if((pi||qi)&&!(pi&&qi))return 0}
  if(q.t!='k'&&A[q.c].has('um')&&W2[p.t]<W2[q.t])return 0;return 1}
 function mty(p,nl){const x=p.x;let L;
- if(x=='gs')L=['any2'];else if(x=='sb')L=['sb2'];else if(x=='dm')L=['any4'];else if(x=='mt')L=['mt'];else if(x=='as'||p.jp)L=['q'];
+ if(x=='gs')L=['any2'];else if(x=='sb')L=['sb2'];else if(x=='dm')L=['any4'];else if(x=='mt')L=['mt'];else if(x=='as'||x=='ad'||p.jp)L=['q'];
  else L=[p.t=='n'&&A[p.c].has('hm')?HT():p.t];
  if(p.ln&&!nl){const f=fid(p.ln);if(f)L=L.concat(mty(B[f[0]][f[1]],1))}return L}
 function gen(r,c){const p=B[r][c],o=[],Z=A[p.c];
@@ -244,7 +252,7 @@ function doMove(a,b,y,x){const p=B[a][b],q=B[y][x],Z=A[p.c];window.lm=[a,b,y,x];
  if(moved){
   p.mvd=1;if(p.t=='r')p.f=!p.f;
   if(p.t=='q'&&Z.has('ds')&&!p.x&&!B[a][b])B[a][b]=mkp(p.c,'p');
-  if(p.t=='p'&&p.x!='sb'&&(py==0||py==7)){p.t='q';delete p.x}
+  if(p.t=='p'&&p.x!='sb'&&p.x!='ad'&&(py==0||py==7)){p.t='q';delete p.x}
   if(cap&&q){if(p.t=='k'&&Z.has('kg'))p.sh=1;if(mark2[p.c]==q.i&&Z.has('jg'))p.sh=1;mark2[q.c]=p.i;
    if(Z.has('rn'))for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const n=B[py+i]?.[px+j];if((i||j)&&n&&n.c!=p.c&&n.t!='k'&&rnd()<.5)kill(py+i,px+j,p.c,'aoe')}}
   if(p.t=='n'&&Z.has('dh'))aoe(py,px,1,p.c,1);
@@ -356,24 +364,139 @@ addEventListener('keydown',e=>{if(!started||over)return;const k=e.key.toLowerCas
 $('dex').onclick=()=>{const m=$('dx');m.innerHTML='';[['처음에만','s'],['처음·7수 뒤 모두','b'],['7수 뒤에만','l']].forEach(([t,k])=>{const h=document.createElement('b');h.textContent=t+' 나오는 증강';m.appendChild(h);Object.keys(AUG).filter(i=>AUG[i][k]).forEach(i=>m.appendChild(card(i)))});m.hidden=0};$('dx').onclick=()=>{$('dx').hidden=1};
 const showAug=c=>{const m=$('dx');m.innerHTML='';const h=document.createElement('b'),L=[...A[c]];h.textContent=(local?(c=='w'?'⚪ 백':'⚫ 흑'):c==me?'내':'상대')+' 증강'+(L.length?'':' (없음)');m.appendChild(h);L.forEach(i=>m.appendChild(card(i)));m.hidden=0};
 $('ma').onclick=()=>showAug(local?'w':me);$('oa').onclick=()=>showAug(local?'b':opp(me));
-(function(){const b=$('scb');b.innerHTML='<small>기물 점수: 폰1·나이트3·비숍3·룩5·퀸9 (증강으로 바뀐 기물은 증강 카드에 표시). 시간 점수: 남은 30초당 2점(나머지 버림). 왕을 먼저 잡으면 그 즉시 승리, 시간이 다 되면 기물 점수+시간 점수를 비교하고 동점이면 무승부예요. 희생·삭제된 기물은 상대 점수에 안 들어가요.</small>';
- const K=[['p','폰',1],['n','나이트',3],['b','비숍',3],['r','룩',5],['q','퀸',9],['x','증강 기물 점수 합',1]],inp={};
- const tb=document.createElement('div');tb.style.cssText='display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 8px;margin-top:8px;align-items:center';
- const mk=t=>{const d=document.createElement('div');d.textContent=t;tb.appendChild(d)};mk('');mk('A');mk('B');
- K.map(k=>[k[0],k[1]+(k[0]=='x'?'':' 잡은 수')]).concat([['t','남은 시간(초)']]).forEach(([k,l])=>{mk(l);['A','B'].forEach(s=>{const i=document.createElement('input');i.type='number';i.min=0;i.value=0;i.style.width='100%';i.oninput=calc;inp[k+s]=i;tb.appendChild(i)})});
- const out=document.createElement('div');out.style.cssText='margin-top:8px;font-weight:700';
- function calc(){const r={};['A','B'].forEach(s=>{let p=0;K.forEach(k=>p+=k[2]*(+inp[k[0]+s].value||0));const t=2*Math.floor((+inp['t'+s].value||0)/30);r[s]=[p,t,p+t]});
-  out.textContent='A '+r.A[2]+'점 (기물 '+r.A[0]+' + 시간 '+r.A[1]+') · B '+r.B[2]+'점 (기물 '+r.B[0]+' + 시간 '+r.B[1]+') → '+(r.A[2]==r.B[2]?'무승부':r.A[2]>r.B[2]?'A 승':'B 승')}
- b.appendChild(tb);b.appendChild(out);calc()})();
+
 $('loc').onclick=()=>{local=1;start()};
-function net(conn,host){R={emit:(t,d)=>{try{conn.send(d)}catch(e){}}};
- conn.on('data',m=>{if(!started||over)return;const d=m&&m.d;if(d&&apply(d))draw()});
- conn.on('close',()=>{if(started&&!over){end(me,'상대와 연결이 끊겼습니다');draw()}});
- me=host?'w':'b';start()}
-$('go').onclick=()=>{const code=$('code').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');const lm=$('lm').firstChild;
- if(!code){lm.textContent='방 코드를 영문/숫자로 입력하세요.';return}
- if(typeof Peer=='undefined'){lm.textContent='연결 라이브러리를 불러오지 못했습니다.';return}
- window._code=code;lm.textContent='연결 중…';const id='chessasura-'+code,host=new Peer(id);
- host.on('open',()=>{lm.textContent='상대를 기다리는 중… (방 코드: '+code+')';host.on('connection',conn=>{if(started){conn.close();return}conn.on('open',()=>net(conn,1))})});
- host.on('error',e=>{if(e.type=='unavailable-id'){const g=new Peer();g.on('open',()=>{lm.textContent='방에 연결 중…';const conn=g.connect(id,{reliable:true});conn.on('open',()=>net(conn,0))});g.on('error',er=>{lm.textContent='연결 실패: '+er.type})}else lm.textContent='연결 실패: '+e.type})};
+$('code').addEventListener('keydown',e=>{if(e.key=='Enter')$('go').onclick()});
+// ===== 온라인 대전 (PeerJS, 브라우저끼리 직접 연결) =====
+// 서버 없이 동작합니다. 같은 방 코드를 입력한 두 사람이 연결돼요.
+//  - 방 코드로 피어 ID("chessasura-코드")를 만들어 보고, 만들어지면 방장(백)
+//  - 이미 그 ID 가 있으면(= 상대가 먼저 방을 만든 것) 손님(흑)으로 그 방에 접속
+//  - 게임이 끝나면 곧바로 ID 를 반환(destroy)해서 같은 방 코드를 다시 쓸 수 있어요.
+
+const netPeers = []; // 이 탭에서 만든 Peer 목록 (끝나면 전부 반환)
+let netReleased = false;
+let netTimer = 0;
+let netBusy = false; // 입장 시도 중복 방지
+const netFail = (lm, msg) => {
+  lm.textContent = msg;
+  netBusy = false;
+};
+
+// ID 반환: 모든 연결을 닫고 Peer 를 destroy (서버에서 ID 가 즉시 풀림)
+function releaseId() {
+  if (netReleased) return;
+  netReleased = true;
+  netPeers.forEach((p) => {
+    try {
+      p.destroy();
+    } catch (e) {}
+  });
+}
+
+// 게임이 끝났는지 계속 확인하다가, 끝나면 마지막 메시지가 전달될 시간(0.8초)만 주고 바로 반환
+setInterval(() => {
+  if (started && over && !netReleased && !netTimer) {
+    netTimer = setTimeout(releaseId, 800);
+  }
+}, 200);
+addEventListener("beforeunload", releaseId); // 탭을 닫아도 반환
+
+// "이미 사용 중인 ID" 판별: PeerJS 버전/서버에 따라 type 이나 message 표현이 달라서 모두 확인
+//  (unavailable-id / ID-TAKEN / ID_TAKEN / 'ID "..." is taken')
+function isIdTaken(e) {
+  const s = ((e && e.type) || "") + " " + ((e && e.message) || "");
+  return /unavailable-id|id[-_ ]?taken|is taken/i.test(s);
+}
+
+function net(conn, host) {
+  // game.js 가 쓰는 R.emit(topic, data) 를 PeerJS 연결에 연결
+  R = {
+    emit: (topic, data) => {
+      try {
+        conn.send(data);
+      } catch (e) {}
+    },
+  };
+  conn.on("data", (m) => {
+    if (!started || over) return;
+    const d = m && m.d;
+    if (d && apply(d)) draw();
+  });
+  conn.on("close", () => {
+    if (started && !over) {
+      end(me, "상대와 연결이 끊겼습니다");
+      draw();
+    }
+  });
+  me = host ? "w" : "b";
+  start();
+}
+
+// 손님으로 접속
+function joinAsGuest(code, lm) {
+  const id = "chessasura-" + code;
+  lm.textContent = "방에 연결 중…";
+  const g = new Peer();
+  netPeers.push(g);
+  g.on("open", () => {
+    const conn = g.connect(id, { reliable: true });
+    conn.on("open", () => net(conn, 0));
+    conn.on("error", (er) => {
+      netFail(lm, "연결 실패: " + er.type);
+    });
+  });
+  g.on("error", (er) => {
+    if (er.type == "peer-unavailable") {
+      // 방장이 방금 사라졌다면 1초 뒤 다시 방장으로 시도
+      lm.textContent = "방을 찾지 못했어요. 다시 시도 중…";
+      g.destroy();
+      setTimeout(() => joinRoom(code, lm), 1000);
+    } else {
+      netFail(lm, "연결 실패: " + er.type);
+    }
+  });
+}
+
+// 방 코드로 입장: 먼저 방장으로 시도, ID 가 이미 있으면 손님으로
+function joinRoom(code, lm) {
+  const id = "chessasura-" + code;
+  const host = new Peer(id);
+  netPeers.push(host);
+  let opened = false;
+  host.on("open", () => {
+    opened = true;
+    lm.textContent = "상대를 기다리는 중… (방 코드: " + code + ")";
+    host.on("connection", (conn) => {
+      if (started) {
+        conn.close();
+        return;
+      }
+      conn.on("open", () => net(conn, 1));
+    });
+  });
+  host.on("error", (e) => {
+    if (opened) return; // 연결된 뒤의 사소한 오류는 무시
+    if (isIdTaken(e)) joinAsGuest(code, lm);
+    else netFail(lm, "연결 실패: " + e.type);
+  });
+}
+
+$("go").onclick = () => {
+  const code = $("code").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const lm = $("lm").firstChild;
+  if (!code) {
+    lm.textContent = "방 코드를 영문/숫자로 입력하세요.";
+    return;
+  }
+  if (typeof Peer == "undefined") {
+    lm.textContent = "연결 라이브러리를 불러오지 못했습니다.";
+    return;
+  }
+  if (started || netBusy) return;
+  netBusy = true;
+  window._code = code; // 같은 코드 -> 같은 난수 시드
+  lm.textContent = "연결 중…";
+  joinRoom(code, lm);
+};
+
 </script></body></html>
